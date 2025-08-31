@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Domain Insights - Professional Domain Analysis</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .tab-content {
+            opacity: 0;
+            transform: translateX(20px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        
+        .tab-content.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        
+        .tab-button {
+            transition: all 0.3s ease;
+        }
+        
+        .tab-button.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .input-focus {
+            transition: all 0.3s ease;
+        }
+        
+        .input-focus:focus {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Configuration -->
+    <script>
+        // ================================
+        // API Configuration - Easy to modify
+        // ================================
+        const GEMINI_API_KEY = 'AIzaSyBsrj-G-xnJHu5urlI-gjlL7_dnhGeBeJA';
+        const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent';
+      curl "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent" \
+  -H 'Content-Type: application/json' \
+  -H 'X-goog-api-key: GEMINI_API_KEY' \
+  -X POST \
+  -d '{
+    "contents": [
+      {
+        "parts": [
+          {
+            "text": "Analyze the domain "${domain}" and provide comprehensive insights. Structure your response as follows:
+
+BRIEF_NOTES:
+Provide a concise overview highlighting the most important points about this domain including its potential value, memorable aspects, and key opportunities.
+
+SEO_STATS:
+Provide detailed SEO analysis including:
+- Keyword potential and search volume estimates
+- Domain authority factors
+- Brandability score
+- SEO difficulty assessment
+- Potential traffic estimates
+- Competitive analysis
+- Technical SEO considerations
+
+USE_CASES:
+Suggest specific ways this domain could be monetized or used:
+- Business applications
+- Niche markets it could serve
+- Content strategies
+- Monetization opportunities
+- Target audiences
+
+PRICE_ESTIMATE:
+Provide a detailed valuation including:
+- Estimated market value range in USD
+- Factors affecting the price (length, keywords, extension, etc.)
+- Comparable sales if applicable
+- Investment potential
+- Factors that could increase value
+
+Make the analysis professional, detailed, and actionable. Use specific numbers and ranges where possible.`;
+"
+          }
+        ]
+      }
+    ]
+  }'
+    </script>
+  
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold mb-3">
+                <span class="gradient-text">Domain Insights</span>
+            </h1>
+            <p class="text-gray-600 text-lg">Professional domain analysis powered by AI</p>
+        </div>
+
+        <!-- Input Section -->
+        <div class="card rounded-2xl shadow-lg p-8 mb-8">
+            <div class="flex flex-col md:flex-row gap-4">
+                <div class="flex-1">
+                    <input 
+                        type="text" 
+                        id="domainInput" 
+                        placeholder="example.com" 
+                        class="input-focus w-full px-6 py-4 border-2 border-gray-200 rounded-xl text-lg focus:outline-none focus:border-purple-500"
+                    >
+                </div>
+                <button 
+                    id="analyzeBtn" 
+                    class="px-8 py-4 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-xl font-semibold hover:shadow-lg transform hover:-translate-y-1 transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-purple-300"
+                >
+                    <i class="fas fa-search mr-2"></i>
+                    Analyze Domain
+                </button>
+            </div>
+            
+            <!-- Error Message -->
+            <div id="errorMessage" class="hidden mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+                <div class="flex items-center">
+                    <i class="fas fa-exclamation-circle text-red-500 mr-2"></i>
+                    <span class="text-red-700" id="errorText"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="hidden card rounded-2xl shadow-lg p-8 mb-8">
+            <div class="flex items-center justify-center">
+                <div class="loading-spinner w-8 h-8 border-4 border-purple-200 border-t-purple-600 rounded-full mr-4"></div>
+                <span class="text-gray-700 text-lg">Analyzing domain with AI...</span>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsContainer" class="hidden fade-in">
+            <!-- Tab Navigation -->
+            <div class="flex flex-wrap gap-2 mb-6 p-2 bg-white rounded-2xl shadow-sm">
+                <button class="tab-button flex-1 px-4 py-3 rounded-xl font-medium text-gray-600 hover:bg-gray-50 focus:outline-none" data-tab="1">
+                    <i class="fas fa-star mr-2"></i>
+                    <span class="hidden sm:inline">Brief Notes</span>
+                    <span class="sm:hidden">Notes</span>
+                </button>
+                <button class="tab-button flex-1 px-4 py-3 rounded-xl font-medium text-gray-600 hover:bg-gray-50 focus:outline-none" data-tab="2">
+                    <i class="fas fa-chart-line mr-2"></i>
+                    <span class="hidden sm:inline">SEO Stats</span>
+                    <span class="sm:hidden">SEO</span>
+                </button>
+                <button class="tab-button flex-1 px-4 py-3 rounded-xl font-medium text-gray-600 hover:bg-gray-50 focus:outline-none" data-tab="3">
+                    <i class="fas fa-lightbulb mr-2"></i>
+                    <span class="hidden sm:inline">Use Cases</span>
+                    <span class="sm:hidden">Uses</span>
+                </button>
+                <button class="tab-button flex-1 px-4 py-3 rounded-xl font-medium text-gray-600 hover:bg-gray-50 focus:outline-none" data-tab="4">
+                    <i class="fas fa-dollar-sign mr-2"></i>
+                    <span class="hidden sm:inline">Price Est.</span>
+                    <span class="sm:hidden">Price</span>
+                </button>
+            </div>
+
+            <!-- Tab Contents -->
+            <div class="card rounded-2xl shadow-lg p-8">
+                <div id="tab1" class="tab-content">
+                    <h3 class="text-2xl font-bold mb-4 flex items-center">
+                        <i class="fas fa-star text-yellow-500 mr-3"></i>
+                        Brief of Good Notes
+                    </h3>
+                    <div id="briefNotes" class="prose max-w-none text-gray-700"></div>
+                </div>
+
+                <div id="tab2" class="tab-content">
+                    <h3 class="text-2xl font-bold mb-4 flex items-center">
+                        <i class="fas fa-chart-line text-green-500 mr-3"></i>
+                        Hyper Detailed SEO Stats
+                    </h3>
+                    <div id="seoStats" class="prose max-w-none text-gray-700"></div>
+                </div>
+
+                <div id="tab3" class="tab-content">
+                    <h3 class="text-2xl font-bold mb-4 flex items-center">
+                        <i class="fas fa-lightbulb text-blue-500 mr-3"></i>
+                        What Can Be Useful For It
+                    </h3>
+                    <div id="useCases" class="prose max-w-none text-gray-700"></div>
+                </div>
+
+                <div id="tab4" class="tab-content">
+                    <h3 class="text-2xl font-bold mb-4 flex items-center">
+                        <i class="fas fa-dollar-sign text-purple-500 mr-3"></i>
+                        Estimated Price in Dollars
+                    </h3>
+                    <div id="priceEstimate" class="prose max-w-none text-gray-700"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class DomainInsights {
+            constructor() {
+                this.currentTab = 1;
+                this.initializeEventListeners();
+            }
+
+            initializeEventListeners() {
+                const analyzeBtn = document.getElementById('analyzeBtn');
+                const domainInput = document.getElementById('domainInput');
+                
+                analyzeBtn.addEventListener('click', () => this.analyzeDomain());
+                domainInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.analyzeDomain();
+                    }
+                });
+
+                // Tab switching
+                document.querySelectorAll('.tab-button').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const tabNumber = parseInt(e.currentTarget.dataset.tab);
+                        this.switchTab(tabNumber);
+                    });
+                });
+            }
+
+            validateDomain(domain) {
+                // Remove protocol if present
+                domain = domain.replace(/^https?:\/\//, '').replace(/^www\./, '');
+                
+                // Basic domain validation
+                const domainRegex = /^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]?\.[a-zA-Z]{2,}$/;
+                return domainRegex.test(domain) ? domain : null;
+            }
+
+            showError(message) {
+                const errorMessage = document.getElementById('errorMessage');
+                const errorText = document.getElementById('errorText');
+                errorText.textContent = message;
+                errorMessage.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    errorMessage.classList.add('hidden');
+                }, 5000);
+            }
+
+            showLoading(show) {
+                const loadingState = document.getElementById('loadingState');
+                const analyzeBtn = document.getElementById('analyzeBtn');
+                
+                if (show) {
+                    loadingState.classList.remove('hidden');
+                    analyzeBtn.disabled = true;
+                    analyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Analyzing...';
+                } else {
+                    loadingState.classList.add('hidden');
+                    analyzeBtn.disabled = false;
+                    analyzeBtn.innerHTML = '<i class="fas fa-search mr-2"></i>Analyze Domain';
+                }
+            }
+
+            async analyzeDomain() {
+                const domainInput = document.getElementById('domainInput');
+                const domain = domainInput.value.trim();
+
+                if (!domain) {
+                    this.showError('Please enter a domain name');
+                    return;
+                }
+
+                const validDomain = this.validateDomain(domain);
+                if (!validDomain) {
+                    this.showError('Please enter a valid domain name (e.g., example.com)');
+                    return;
+                }
+
+                this.showLoading(true);
+                document.getElementById('resultsContainer').classList.add('hidden');
+
+                try {
+                    const analysis = await this.callGeminiAPI(validDomain);
+                    this.displayResults(analysis);
+                    this.switchTab(1);
+                    document.getElementById('resultsContainer').classList.remove('hidden');
+                } catch (error) {
+                    this.showError('Analysis failed. Please check your internet connection and try again.');
+                    console.error('Analysis error:', error);
+                } finally {
+                    this.showLoading(false);
+                }
+            }
+
+            async callGeminiAPI(domain) {
+                const prompt = `Analyze the domain "${domain}" and provide comprehensive insights. Structure your response as follows:
+
+BRIEF_NOTES:
+Provide a concise overview highlighting the most important points about this domain including its potential value, memorable aspects, and key opportunities.
+
+SEO_STATS:
+Provide detailed SEO analysis including:
+- Keyword potential and search volume estimates
+- Domain authority factors
+- Brandability score
+- SEO difficulty assessment
+- Potential traffic estimates
+- Competitive analysis
+- Technical SEO considerations
+
+USE_CASES:
+Suggest specific ways this domain could be monetized or used:
+- Business applications
+- Niche markets it could serve
+- Content strategies
+- Monetization opportunities
+- Target audiences
+
+PRICE_ESTIMATE:
+Provide a detailed valuation including:
+- Estimated market value range in USD
+- Factors affecting the price (length, keywords, extension, etc.)
+- Comparable sales if applicable
+- Investment potential
+- Factors that could increase value
+
+Make the analysis professional, detailed, and actionable. Use specific numbers and ranges where possible.`;
+
+                const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [{
+                                text: prompt
+                            }]
+                        }]
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API request failed: ${response.status}`);
+                }
+
+                const data = await response.json();
+                return this.parseGeminiResponse(data.candidates[0].content.parts[0].text);
+            }
+
+            parseGeminiResponse(text) {
+                const sections = {
+                    briefNotes: '',
+                    seoStats: '',
+                    useCases: '',
+                    priceEstimate: ''
+                };
+
+                // Parse sections using markers
+                const briefMatch = text.match(/BRIEF_NOTES:(.*?)(?=SEO_STATS:|$)/s);
+                const seoMatch = text.match(/SEO_STATS:(.*?)(?=USE_CASES:|$)/s);
+                const useCasesMatch = text.match(/USE_CASES:(.*?)(?=PRICE_ESTIMATE:|$)/s);
+                const priceMatch = text.match(/PRICE_ESTIMATE:(.*?)$/s);
+
+                sections.briefNotes = briefMatch ? this.formatContent(briefMatch[1].trim()) : 'No brief analysis available.';
+                sections.seoStats = seoMatch ? this.formatContent(seoMatch[1].trim()) : 'No SEO analysis available.';
+                sections.useCases = useCasesMatch ? this.formatContent(useCasesMatch[1].trim()) : 'No use cases available.';
+                sections.priceEstimate = priceMatch ? this.formatContent(priceMatch[1].trim()) : 'No price estimate available.';
+
+                return sections;
+            }
+
+            formatContent(content) {
+                // Convert markdown-like formatting to HTML
+                return content
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                    .replace(/- (.*?)$/gm, '<li>$1</li>')
+                    .replace(/(\<li\>.*\<\/li\>)/s, '<ul>$1</ul>')
+                    .replace(/\n\n/g, '</p><p>')
+                    .replace(/^(.*)$/s, '<p>$1</p>')
+                    .replace(/<p><\/p>/g, '');
+            }
+
+            displayResults(analysis) {
+                document.getElementById('briefNotes').innerHTML = analysis.briefNotes;
+                document.getElementById('seoStats').innerHTML = analysis.seoStats;
+                document.getElementById('useCases').innerHTML = analysis.useCases;
+                document.getElementById('priceEstimate').innerHTML = analysis.priceEstimate;
+            }
+
+            switchTab(tabNumber) {
+                // Update tab buttons
+                document.querySelectorAll('.tab-button').forEach(button => {
+                    button.classList.remove('active');
+                });
+                document.querySelector(`[data-tab="${tabNumber}"]`).classList.add('active');
+
+                // Update tab contents
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                
+                setTimeout(() => {
+                    document.getElementById(`tab${tabNumber}`).classList.add('active');
+                }, 100);
+
+                this.currentTab = tabNumber;
+            }
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', () => {
+            new DomainInsights();
+        });
+    </script>
+</body>
+</html>
